@@ -1,63 +1,57 @@
-# CiberEnvíos - pruebas con Appium
+# CiberEnvíos — Pruebas de Software (EF)
 
-Proyecto base para automatizar la app [CiberEnvíos](https://github.com/cibertec-courses/ciberenvios-app) con Serenity, Screenplay y Cucumber. Tiene la configuración, las dependencias y un escenario que solo abre la app.
+Pruebas funcionales de CiberEnvíos con Appium, Serenity BDD, Screenplay y Cucumber. El APK está incluido en [src/test/resources/apps](src/test/resources/apps). La prueba de rendimiento de QuickPizza y sus resultados están en [jmeter](jmeter).
 
-## Antes de correrlo
+## Preparar el entorno Android
 
-Se necesita JDK 21, Maven, Appium con el driver `uiautomator2` y un emulador encendido con Android 8 o superior. El APK ya está en `src/test/resources/apps`, no hay que instalarlo a mano.
+- JDK 21 y Maven. En IntelliJ IDEA, abre la carpeta que contiene el `pom.xml` como proyecto Maven y selecciona JDK 21 como **Project SDK** y como **JRE** del ejecutor de Maven.
+- Android SDK con Platform-Tools y un emulador Android. Define `ANDROID_HOME` con la ruta del SDK.
+- Appium con el controlador `uiautomator2`. El comando `appium driver doctor uiautomator2` comprueba la configuración.
 
-Revisa el nombre de tu emulador:
+Enciende un solo emulador y espera a que Android termine de arrancar. `adb devices` debe mostrarlo con estado `device`. El proyecto usa `emulator-5554` en [serenity.conf](src/test/resources/serenity.conf). Si tu emulador muestra otro identificador, ajusta `deviceName` en ese archivo.
 
-```bash
-adb devices
-```
-
-Si no es `emulator-5554`, cambia `deviceName` en `serenity.conf`.
-
-## Ejecución
-
-En una terminal deja corriendo el servidor:
+Deja Appium activo en una terminal durante las pruebas:
 
 ```bash
-appium
+appium --address 127.0.0.1 --port 4723
 ```
 
-Y en otra, desde la carpeta del proyecto:
+## Ejecutar las pruebas
+
+Desde la carpeta del `pom.xml`, ejecuta:
 
 ```bash
 mvn clean verify
 ```
 
-Debe abrirse la app y pasar el escenario `@inicio`. Para correr un solo tag:
+En IntelliJ también puedes abrir **Maven → Execute Maven Goal** y escribir `clean verify`. El resultado esperado es **10 pruebas aprobadas**. Abre [target/site/serenity/index.html](target/site/serenity/index.html) después de la ejecución para consultar el reporte.
+
+| Etiqueta | Escenarios |
+|---|---|
+| `@inicio` | El escenario base verifica que la app abre en el login. |
+| `@login` | Inicio de sesión de Ana y validaciones de credenciales. |
+| `@envios` | Registro a domicilio, constancia por S/ 33.30, rastreo por el código generado y mapa. |
+| `@anulacion` | Anulación exitosa y validación de los envíos que no se pueden anular. |
+
+Para correr una sola etiqueta, cambia `@inicio` en este ejemplo:
 
 ```bash
 mvn clean verify "-Dcucumber.filter.tags=@inicio"
 ```
 
-El reporte queda en `target/site/serenity/index.html`.
+Los escenarios están en [src/test/resources/features](src/test/resources/features). Las tareas, preguntas, interacciones, localizadores y definiciones de pasos están en el paquete `pe.edu.cibertec.ciberenvios.screenplay`.
 
-## Estructura
+## Revisar la prueba de rendimiento
 
-Todo está en `src/test/java`, en el paquete `pe.edu.cibertec.ciberenvios.screenplay`:
+Abre [quickpizza-quotes.jmx](jmeter/quickpizza-quotes.jmx) en **Apache JMeter 5.6.3**. En el árbol del plan, selecciona **Summary Report** y carga [resultados.jtl](jmeter/resultados.jtl) con **Browse…**. La evidencia de esa ejecución está en [summary-report.png](jmeter/summary-report.png) y [resultados.txt](jmeter/resultados.txt).
 
-| Paquete | Contenido |
+El plan usa 10 usuarios con un ramp-up de 10 segundos y 5 repeticiones por usuario. La ejecución guardada contiene 50 peticiones, con una media de 181,42 ms y 0 % de errores. Los tiempos de una nueva ejecución pueden variar.
+
+## Si la suite no arranca
+
+| Mensaje o síntoma | Qué revisar |
 |---|---|
-| `ui` | Localizadores de cada pantalla |
-| `tasks` | Lo que hace el actor |
-| `interactions` | `OcultarTeclado`, para cerrar el teclado después de escribir |
-| `questions` | Lo que el actor lee de la pantalla |
-| `stepdefinitions` | `Hooks` y los pasos de los features |
-| `runners` | `CucumberTestSuite` |
-
-Los features van en `src/test/resources/features`.
-
-Los ids de las pantallas, los usuarios y los mensajes están en el README de la app. Appium borra los datos de la app al empezar cada escenario, así que siempre se parte del login con los envíos de prueba.
-
-## Si algo falla
-
-| Problema | Qué revisar |
-|---|---|
-| `Connection refused` en el puerto 4723 | El servidor de Appium no está corriendo |
-| `Could not find a connected Android device` | El emulador está apagado o no sale en `adb devices` |
-| `ANDROID_HOME` no encontrado | Falta la variable de entorno con la ruta del SDK |
-| `Undefined step` | El texto del paso no es igual al de la anotación |
+| `Connection refused` en el puerto 4723 | Comprueba que Appium siga activo y escuche en ese puerto. |
+| El emulador aparece como `offline` | Espera a que termine de arrancar y vuelve a ejecutar `adb devices`. |
+| Una sesión de Appium reemplaza a otra | Ejecuta una sola suite a la vez en el mismo emulador. |
+| Maven indica que no admite Java 21 | Revisa el JDK que usa Maven con `mvn -version` o la configuración del ejecutor Maven de IntelliJ. |

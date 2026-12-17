@@ -1,0 +1,7 @@
+Prueba de rendimiento — QuickPizza /api/quotes
+Fecha de la ejecución: 2026-12-16 17:38:01 -05:00
+Peticiones ejecutadas: 50
+Tiempo promedio de respuesta: 181.42 ms
+Porcentaje de error: 0 % (0 de 50)
+Configuración: 10 usuarios, ramp-up de 10 segundos y 5 repeticiones por usuario.
+Criterio: código de respuesta HTTP 200.
